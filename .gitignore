@@ -1,10 +1,22 @@
 .bash_profile_gitignore
 
+claude/.last-cleanup
+claude/backups/
+claude/daemon-auth-cooldown
+claude/daemon-auth-status.json
+claude/daemon.lock
+claude/daemon.log
+claude/daemon.status.json
+claude/daemon/
+
 ## Claude files that shouldn't be readily deleted, and are possibly worth archiving, but not worth committing
 claude/file-history
+claude/jobs/
 claude/plans
 claude/plugins
 claude/projects/*/*.jsonl
 claude/projects/**/subagents
+claude/security/
+claude/sessions/
 claude/todos
 claude/history.jsonl
