@@ -8,6 +8,7 @@ claude/daemon.lock
 claude/daemon.log
 claude/daemon.status.json
 claude/daemon/
+claude/projects/*/.session-aliases
 
 ## Claude files that shouldn't be readily deleted, and are possibly worth archiving, but not worth committing
 claude/file-history
@@ -16,6 +17,7 @@ claude/plans
 claude/plugins
 claude/projects/*/*.jsonl
 claude/projects/**/subagents
+claude/projects/**/tool-results/
 claude/security/
 claude/sessions/
 claude/todos
