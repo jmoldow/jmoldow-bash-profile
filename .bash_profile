@@ -115,6 +115,13 @@ if command -v brew &>/dev/null; then
   _BREW_PREFIX="$(brew --prefix)"
   export PATH="$_BREW_PREFIX/bin:$_BREW_PREFIX/sbin:$PATH"
   export PATH="/opt/homebrew/opt/gnu-getopt/bin:$PATH"
+  #export PATH="$PATH:$(brew --prefix rustup)/bin"
+  export PATH="$PATH:/opt/homebrew/opt/rustup/bin"
+  #source <(rustup completions bash rustup)
+  #source <(rustup completions bash cargo)
+  export PATH="$PATH:/opt/homebrew/opt/mysql-client/bin"
+  #export PATH="/opt/homebrew/opt/kubernetes-cli@1.33/bin:$PATH"
+
   # BEGIN <https://docs.brew.sh/Shell-Completion#configuring-completions-in-bash>
   if is-interactive && type brew &>/dev/null
   then
