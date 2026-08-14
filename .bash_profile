@@ -812,6 +812,11 @@ if [ -f ~/.bash_profile_gitignore ]; then
     . ~/.bash_profile_gitignore
 fi
 
+if [ -n "${EMAIL:-}" ]; then
+    export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$EMAIL}"
+    export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-$EMAIL}"
+fi
+
 # <https://direnv.net/docs/hook.html>
 # "Make sure it appears even after rvm, git-prompt and other shell extensions that manipulate the prompt."
 (type direnv &>/dev/null) && eval "$(direnv hook bash)"
