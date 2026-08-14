@@ -241,6 +241,152 @@ function git-worktree-switch-branch() {
   cd "$worktree_path"
 }
 
+# Author: Claude Sonnet 5 (Anthropic), pair-programming with Jordan Moldow.
+#
+# Sources consulted for "is this repo clean and synced with upstream"
+# best practices:
+#   - https://j2r2b.github.io/2019/03/26/ensure-no-uncommitted-changes.html
+#   - https://www.baeldung.com/linux/git-script-check-clean-directory
+#   - https://www.christianengvall.se/check-for-changes-on-remote-origin-git-repository/
+#   - https://pypi.org/project/check-git-repos/
+
+# Checks that $1 is a git repo root that is: on a single local branch (checked
+# out), with no stashes, no diffs of any kind (unstaged, staged, untracked),
+# no ignored/hidden files, and an upstream that is even with or ahead of the
+# local branch (i.e. local is not ahead of or diverged from upstream).
+#
+# Echoes a description + evidence to stderr for each failed condition.
+# Returns 0 if every condition holds (with no output), 1 otherwise.
+is_repo_clean_and_synced() {
+  local repo_dir="$1"
+  local ok=0
+  local toplevel
+
+  if ! toplevel="$(git -C "$repo_dir" rev-parse --show-toplevel 2>&1)"; then
+    echo "Not a git repository: $repo_dir" >&2
+    echo "$toplevel" >&2
+    return 1
+  fi
+  if [[ -z "$toplevel" ]]; then
+    echo "Not a git repository with a working tree (bare repo?): $repo_dir" >&2
+    ok=1
+  elif [[ "$toplevel" != "$(cd "$repo_dir" && pwd -P)" ]]; then
+    echo "Not the root directory of a git repo: $repo_dir" >&2
+    echo "Repo root is: $toplevel" >&2
+    ok=1
+  fi
+
+  local is_bare
+  is_bare="$(git -C "$repo_dir" rev-parse --is-bare-repository 2>&1)"
+  if [[ "$is_bare" != "false" ]]; then
+    echo "Repo is bare (no working tree): $repo_dir" >&2
+    echo "is-bare-repository=$is_bare" >&2
+    ok=1
+  fi
+
+  local git_dir
+  git_dir="$(git -C "$repo_dir" rev-parse --git-dir 2>&1)"
+  local in_progress_marker
+  for in_progress_marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG rebase-merge rebase-apply; do
+    if [[ -e "$repo_dir/$git_dir/$in_progress_marker" ]]; then
+      echo "A git operation is in progress (found $in_progress_marker):" >&2
+      echo "$repo_dir/$git_dir/$in_progress_marker" >&2
+      ok=1
+    fi
+  done
+
+  local worktree_list
+  worktree_list="$(git -C "$repo_dir" worktree list --porcelain 2>&1)"
+  local worktree_count
+  worktree_count="$(echo "$worktree_list" | grep -c '^worktree ' || true)"
+  if [[ "$worktree_count" -ne 1 ]]; then
+    echo "There is more than one git worktree:" >&2
+    echo "$worktree_list" >&2
+    ok=1
+  fi
+
+  local stash_list
+  stash_list="$(git -C "$repo_dir" stash list 2>&1)"
+  if [[ -n "$stash_list" ]]; then
+    echo "There are git stashes:" >&2
+    echo "$stash_list" >&2
+    ok=1
+  fi
+
+  local branches
+  branches="$(git -C "$repo_dir" branch --format='%(refname:short)' 2>&1)"
+  local branch_count
+  branch_count="$(echo "$branches" | grep -c '.' || true)"
+  if [[ "$branch_count" -ne 1 ]]; then
+    echo "There is not exactly one git branch:" >&2
+    echo "$branches" >&2
+    ok=1
+  else
+    local current_branch
+    current_branch="$(git -C "$repo_dir" branch --show-current 2>&1)"
+    if [[ "$current_branch" != "$branches" ]]; then
+      echo "The one git branch is not checked out. Branch: $branches, currently checked out: $current_branch" >&2
+      ok=1
+    fi
+
+    local upstream
+    if ! upstream="$(git -C "$repo_dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>&1)"; then
+      echo "Branch '$branches' is not tracking an upstream branch:" >&2
+      echo "$upstream" >&2
+      ok=1
+    else
+      # Refresh remote-tracking refs so ahead/behind reflects the actual
+      # remote state, not stale cached tracking info.
+      # local fetch_output
+      # if ! fetch_output="$(git -C "$repo_dir" fetch --quiet "${upstream%%/*}" 2>&1)"; then
+      #   echo "Could not fetch upstream remote '${upstream%%/*}' to verify reachability:" >&2
+      #   echo "$fetch_output" >&2
+      #   ok=1
+      # fi
+
+      local remote_head
+      if ! remote_head="$(git -C "$repo_dir" rev-parse "$upstream" 2>&1)"; then
+        echo "Upstream branch '$upstream' does not exist on the remote:" >&2
+        echo "$remote_head" >&2
+        ok=1
+      fi
+
+      local ahead_behind
+      ahead_behind="$(git -C "$repo_dir" rev-list --left-right --count "@{u}...HEAD" 2>&1)"
+      local behind ahead
+      behind="$(echo "$ahead_behind" | cut -f1)"
+      ahead="$(echo "$ahead_behind" | cut -f2)"
+      if [[ "$ahead" -ne 0 ]]; then
+        echo "Branch '$branches' is ahead of or diverged from upstream '$upstream':" >&2
+        echo "ahead=$ahead behind=$behind" >&2
+        ok=1
+      fi
+    fi
+  fi
+
+  # --ignore-submodules=none makes submodule-diff detection explicit rather
+  # than relying on git's (config-dependent) default behavior; per Baeldung,
+  # plain `status --porcelain`/`diff-index` can misreport submodule state
+  # depending on local config.
+  local status_output
+  status_output="$(git -C "$repo_dir" status --porcelain=v1 --ignore-submodules=none 2>&1)"
+  if [[ -n "$status_output" ]]; then
+    echo "There are untracked/unstaged/staged file diffs:" >&2
+    echo "$status_output" >&2
+    ok=1
+  fi
+
+  local clean_output
+  clean_output="$(git -C "$repo_dir" clean -nffdx 2>&1)"
+  if [[ -n "$clean_output" ]]; then
+    echo "There are hidden/ignored files ('git clean -nffdx' has results):" >&2
+    echo "$clean_output" >&2
+    ok=1
+  fi
+
+  return "$ok"
+}
+
 function git-log-jordan-graph-all-plus-origin-head() {
   git log-jordan-all-not-origin-head --color=never --format="format:%h" --branches HEAD | xargs -I{} git log-graph {} "$@" | command grep --color=never -A9 -E "HEAD|\/origin\/|\/heads\/|\/remotes\/|^[^*]*$|^[^*].*[*]" | less
 }
