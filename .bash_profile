@@ -420,8 +420,51 @@ if command -v fzf &>/dev/null; then
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
   fi
 
+  # fzf has no built-in help action; bind ? to toggle a preview showing key bindings.
+  export _FZF_BIND="shift-up:preview-page-up,shift-down:preview-page-down,"'`'":jump,ctrl-a:select-all,ctrl-/:change-preview-window(hidden|),?:change-preview(echo \"\${_FZF_HELP_TEXT}\"|)"
+  export _FZF_HELP_TEXT="fzf key bindings
+───────────────────────────────────
+NAVIGATION
+  ctrl-j / down       down
+  ctrl-k / up         up
+  ctrl-n / alt-down   down-match
+  ctrl-p / alt-up     up-match
+  tab / ctrl-i        toggle+down
+  shift-tab           toggle+up
+  pgdn                page-down
+  pgup                page-up
+  ctrl-l              clear-screen
+  ctrl-/ / alt-/      toggle-wrap-word
+
+SELECTION & ACCEPT
+  enter               accept
+  ctrl-d              delete-char/eof
+  ctrl-c/g/q / esc    abort
+  right-click         toggle
+
+TEXT EDITING
+  ctrl-a / home       beginning-of-line
+  ctrl-e / end        end-of-line
+  ctrl-b / left       backward-char
+  ctrl-f / right      forward-char
+  alt-b / shift-left  backward-word
+  alt-f / shift-right forward-word
+  ctrl-h / bspace     backward-delete-char
+  del                 delete-char
+  alt-d               kill-word
+  alt-bs              backward-kill-word
+  ctrl-u              unix-line-discard
+  ctrl-w              unix-word-rubout
+  ctrl-y              yank
+
+OTHER
+  ${_FZF_BIND}"
   # <https://github.com/nickjj/dotfiles/blob/master/.config/fzf/config.sh>
-  export FZF_DEFAULT_OPTS="--highlight-line --info=inline-right --ansi --layout=reverse --border=none --bind shift-up:preview-page-up,shift-down:preview-page-down"
+  export FZF_DEFAULT_OPTS="--highlight-line --info=inline-right --ansi --layout=reverse --border=none \
+    --bind \"$(printf "%q" "${_FZF_BIND}")\" \
+    --select-1 --exit-0 --cycle \
+    --footer '? help'"
+
   export FZF_CTRL_T_OPTS="--height=100% --preview='bat --color=always {}'"
 
   completion-on && eval "$(fzf --bash)" #  FZF_CTRL_R_COMMAND=
