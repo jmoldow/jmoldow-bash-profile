@@ -250,7 +250,7 @@ function git-worktree-switch-branch() {
 #   - https://www.christianengvall.se/check-for-changes-on-remote-origin-git-repository/
 #   - https://pypi.org/project/check-git-repos/
 
-# Checks that $1 is a git repo root that is: on one of its local branches
+# Checks that $1 (default: .) is a git repo root that is: on one of its local branches
 # (checked out, i.e. no detached HEAD), with no stashes, no diffs of any kind
 # (unstaged, staged, untracked), no ignored/hidden files, and where every
 # local branch tracks an upstream and is even with or behind it (i.e. no
@@ -259,7 +259,7 @@ function git-worktree-switch-branch() {
 # Echoes a description + evidence to stderr for each failed condition.
 # Returns 0 if every condition holds (with no output), 1 otherwise.
 is_repo_clean_and_synced() {
-  local repo_dir="$1"
+  local repo_dir="$(readlink -f "${1:-.}")"
   local ok=0
   local toplevel
 
