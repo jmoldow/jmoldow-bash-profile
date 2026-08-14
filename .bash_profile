@@ -250,10 +250,11 @@ function git-worktree-switch-branch() {
 #   - https://www.christianengvall.se/check-for-changes-on-remote-origin-git-repository/
 #   - https://pypi.org/project/check-git-repos/
 
-# Checks that $1 is a git repo root that is: on a single local branch (checked
-# out), with no stashes, no diffs of any kind (unstaged, staged, untracked),
-# no ignored/hidden files, and an upstream that is even with or ahead of the
-# local branch (i.e. local is not ahead of or diverged from upstream).
+# Checks that $1 is a git repo root that is: on one of its local branches
+# (checked out, i.e. no detached HEAD), with no stashes, no diffs of any kind
+# (unstaged, staged, untracked), no ignored/hidden files, and where every
+# local branch tracks an upstream and is even with or behind it (i.e. no
+# local branch is ahead of or diverged from its upstream).
 #
 # Echoes a description + evidence to stderr for each failed condition.
 # Returns 0 if every condition holds (with no output), 1 otherwise.
@@ -313,56 +314,58 @@ is_repo_clean_and_synced() {
     ok=1
   fi
 
-  local branches
-  branches="$(git -C "$repo_dir" branch --format='%(refname:short)' 2>&1)"
-  local branch_count
-  branch_count="$(echo "$branches" | grep -c '.' || true)"
-  if [[ "$branch_count" -ne 1 ]]; then
-    echo "There is not exactly one git branch:" >&2
-    echo "$branches" >&2
+  local current_branch
+  current_branch="$(git -C "$repo_dir" branch --show-current 2>&1)"
+  if [[ -z "$current_branch" ]]; then
+    echo "No local branch is checked out (detached HEAD?):" >&2
+    echo "$(git -C "$repo_dir" rev-parse --abbrev-ref HEAD 2>&1)" >&2
     ok=1
-  else
-    local current_branch
-    current_branch="$(git -C "$repo_dir" branch --show-current 2>&1)"
-    if [[ "$current_branch" != "$branches" ]]; then
-      echo "The one git branch is not checked out. Branch: $branches, currently checked out: $current_branch" >&2
-      ok=1
-    fi
+  fi
+
+  # for-each-ref (unlike `branch --format`) never emits a synthetic
+  # "(HEAD detached at ...)" pseudo-entry, so no extra filtering is needed.
+  local branches
+  branches="$(git -C "$repo_dir" for-each-ref --format='%(refname:short)' refs/heads/ 2>&1)"
+  local branch
+  while IFS= read -r branch; do
+    [[ -n "$branch" ]] || continue
 
     local upstream
-    if ! upstream="$(git -C "$repo_dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>&1)"; then
-      echo "Branch '$branches' is not tracking an upstream branch:" >&2
+    if ! upstream="$(git -C "$repo_dir" rev-parse --abbrev-ref --symbolic-full-name "${branch}@{u}" 2>&1)"; then
+      echo "Branch '$branch' is not tracking an upstream branch:" >&2
       echo "$upstream" >&2
       ok=1
-    else
-      # Refresh remote-tracking refs so ahead/behind reflects the actual
-      # remote state, not stale cached tracking info.
-      # local fetch_output
-      # if ! fetch_output="$(git -C "$repo_dir" fetch --quiet "${upstream%%/*}" 2>&1)"; then
-      #   echo "Could not fetch upstream remote '${upstream%%/*}' to verify reachability:" >&2
-      #   echo "$fetch_output" >&2
-      #   ok=1
-      # fi
-
-      local remote_head
-      if ! remote_head="$(git -C "$repo_dir" rev-parse "$upstream" 2>&1)"; then
-        echo "Upstream branch '$upstream' does not exist on the remote:" >&2
-        echo "$remote_head" >&2
-        ok=1
-      fi
-
-      local ahead_behind
-      ahead_behind="$(git -C "$repo_dir" rev-list --left-right --count "@{u}...HEAD" 2>&1)"
-      local behind ahead
-      behind="$(echo "$ahead_behind" | cut -f1)"
-      ahead="$(echo "$ahead_behind" | cut -f2)"
-      if [[ "$ahead" -ne 0 ]]; then
-        echo "Branch '$branches' is ahead of or diverged from upstream '$upstream':" >&2
-        echo "ahead=$ahead behind=$behind" >&2
-        ok=1
-      fi
+      continue
     fi
-  fi
+
+    # Refresh remote-tracking refs so ahead/behind reflects the actual
+    # remote state, not stale cached tracking info.
+    # local fetch_output
+    # if ! fetch_output="$(git -C "$repo_dir" fetch --quiet "${upstream%%/*}" 2>&1)"; then
+    #   echo "Could not fetch upstream remote '${upstream%%/*}' to verify reachability:" >&2
+    #   echo "$fetch_output" >&2
+    #   ok=1
+    # fi
+
+    local remote_head
+    if ! remote_head="$(git -C "$repo_dir" rev-parse "$upstream" 2>&1)"; then
+      echo "Upstream branch '$upstream' (tracked by '$branch') does not exist on the remote:" >&2
+      echo "$remote_head" >&2
+      ok=1
+      continue
+    fi
+
+    local ahead_behind
+    ahead_behind="$(git -C "$repo_dir" rev-list --left-right --count "${branch}@{u}...${branch}" 2>&1)"
+    local behind ahead
+    behind="$(echo "$ahead_behind" | cut -f1)"
+    ahead="$(echo "$ahead_behind" | cut -f2)"
+    if [[ "$ahead" -ne 0 ]]; then
+      echo "Branch '$branch' is ahead of or diverged from upstream '$upstream':" >&2
+      echo "ahead=$ahead behind=$behind" >&2
+      ok=1
+    fi
+  done <<< "$branches"
 
   # --ignore-submodules=none makes submodule-diff detection explicit rather
   # than relying on git's (config-dependent) default behavior; per Baeldung,
