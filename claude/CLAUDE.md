@@ -312,6 +312,8 @@ them when it would be worthwhile.
 - If `git log` isn't using `--since`/`--after`, do NOT use `git -c log.follow=false`.
 - If the working directory is already the git repo root, and `git` is being run without a Claude sandbox: — do NOT use
   `git -C /path`, just run `git` directly.
+- If the working directory is not the git repo root, and `git` is being run without a Claude sandbox: DO use `git -C
+  /path ...`, do not use `cd /path && git ...`.
 - Pager env vars are set to `cat` globally in `~/.claude/settings.json`, so there is no need to
   prefix git commands with `PAGER=cat GIT_PAGER=cat`. Just run git commands directly.
 - When amending a commit message, use a temp file. The workflow is:
