@@ -104,6 +104,10 @@
   sslVerify
 [protocol]
   allow = never
+[protocol "http"]
+  allow = never
+[protocol "https"]
+  allow = user
 [protocol "file"]
   allow = user
 [protocol "ssh"]
