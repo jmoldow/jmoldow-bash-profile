@@ -15,7 +15,8 @@ export XDG_CACHE_HOME=~/.cache
 export XDG_DATA_HOME=~/.local/share
 export XDG_STATE_HOME=~/.local/state
 export LOCAL_BIN_HOME=~/.local/bin
-export PATH="${LOCAL_BIN_HOME}:${_XJORDAN_GIT_REPO_BIN_PATH}:$PATH"
+export PATH="${LOCAL_BIN_HOME}:${_XJORDAN_GIT_REPO_BIN_PATH}:$PATH:/usr/local/bin"
+export MANPATH="${MANPATH:-}:/usr/local/share/man/man1"
 
 # append to the history file, don't overwrite it
 shopt -s histappend
