@@ -20,11 +20,12 @@ export PATH="${LOCAL_BIN_HOME}:${_XJORDAN_GIT_REPO_BIN_PATH}:$PATH"
 # append to the history file, don't overwrite it
 shopt -s histappend
 # <https://www.reddit.com/r/commandline/comments/4m0s58/how_and_why_to_log_your_entire_bash_history/d3rqo3a>
-#export PROMPT_COMMAND='history -a'
+export PROMPT_COMMAND='history -a'
 export HISTSIZE=9999999999999
 export HISTFILESIZE=999999999
 export HISTTIMEFORMAT='%F %T '
-#export HISTCONTROL="erasedups:ignoreboth"
+#export HISTCONTROL="erasedups:ignoreboth:ignorespace:ignoredups"
+export HISTCONTROL=""
 export HISTIGNORE="ls:ll:pwd:exit:su:clear:reboot:history:bg:fg"
 export HISTFILE=$XDG_DATA_HOME/bash_history
 export INPUTRC=$XDG_CONFIG_HOME/readline/inputrc
