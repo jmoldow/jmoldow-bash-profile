@@ -706,7 +706,6 @@ if command -v pyenv &>/dev/null; then
   export PYENV_INIT_SOURCE_CODE="$(cat << EOF
 $(pyenv init --detect-shell bash)
 $(pyenv init - --no-push-path bash)
-$(pyenv virtualenv-init - bash)
 EOF
 )"
   alias pyenv-init="eval $PYENV_INIT_SOURCE_CODE"
