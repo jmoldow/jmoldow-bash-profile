@@ -689,11 +689,21 @@ export JAVA_OPTS="-XX:+UseG1GC -Xmx6g -Xss8m"  # -XX:MaxMetaspaceSize=768m"
 # https://github.com/coursier/coursier/releases/latest
 # https://github.com/coursier/coursier/releases/latest/download/cs-x86_64-pc-linux-compat.gz
 # https://www.scala-lang.org/download/
-[[ -d "$XDG_DATA_HOME/coursier/bin" ]] && export PATH="$XDG_DATA_HOME/coursier/bin:$PATH"
+[[ -d "$XDG_DATA_HOME/coursier/bin" ]] && mkdir -p "$XDG_DATA_HOME/coursier-scala213/bin" && export PATH="$XDG_DATA_HOME/coursier/bin:$PATH"
 
 if command -v coursier &>/dev/null; then
-  alias scala213="coursier launch scala:2.13.18"
-  alias scalac213="coursier launch scalac:2.13.18"
+  if ! command -v scala213 &>/dev/null; then
+    coursier install --install-dir "$XDG_DATA_HOME/coursier-scala213/bin" scala:2.13.18 &
+    ln -nsf "$XDG_DATA_HOME/coursier-scala213/bin/scala" "$XDG_DATA_HOME/coursier/bin/scala213"
+    #coursier bootstrap scala:2.13.18 -o "$XDG_DATA_HOME/coursier/bin/scala213" &>/dev/null &
+  fi
+  if ! command -v scalac213 &>/dev/null; then
+    coursier install --install-dir "$XDG_DATA_HOME/coursier-scala213/bin" scalac:2.13.18 &
+    ln -nsf "$XDG_DATA_HOME/coursier-scala213/bin/scalac" "$XDG_DATA_HOME/coursier/bin/scalac213"
+    #coursier bootstrap scalac:2.13.18 -o "$XDG_DATA_HOME/coursier/bin/scalac213" &>/dev/null &
+  fi
+  #alias scala213="coursier launch scala:2.13.18"
+  #alias scalac213="coursier launch scalac:2.13.18"
   function _cs_coursier {
     eval "$(coursier complete bash-v1 $((COMP_CWORD+1)) "${COMP_WORDS[@]}")"
   }
