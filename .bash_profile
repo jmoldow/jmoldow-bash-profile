@@ -787,7 +787,7 @@ if command -v gt &>/dev/null; then
 fi
 
 export KREW_ROOT="${XDG_DATA_HOME}/krew"
-export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
+[[ -d "$KREW_ROOT/bin" ]] && export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
 
 if command -v kubectx &>/dev/null; then
   function kubectx-current() {
