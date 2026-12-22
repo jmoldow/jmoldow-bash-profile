@@ -680,6 +680,17 @@ export JAVA_OPTS="-XX:+UseG1GC -Xmx6g -Xss8m"  # -XX:MaxMetaspaceSize=768m"
 [[ -d "$XDG_STATE_HOME/pyvenv/pyenv" ]] && (find $XDG_STATE_HOME/pyvenv/pyenv -maxdepth 2 -type d -name 'bin' | grep -q "pyenv/pyenv") && export PATH=$PATH:$(ls $XDG_STATE_HOME/pyvenv/pyenv/pyenv*/bin 2>/dev/null | grep bin | sort -g -r | xargs | sed "s/ /:/g")
 [[ -d "$XDG_STATE_HOME/pyvenv/pyenv" ]] && (find $XDG_STATE_HOME/pyvenv/pyenv/versions -depth 2 -type d -name 'bin' | grep -q versions) && export PATH=$PATH:$(find $XDG_STATE_HOME/pyvenv/pyenv/versions -depth 2 -type d -name 'bin' | sort --version-sort --reverse | xargs | sed "s/ /:/g")
 
+
+[[ -d "$XDG_DATA_HOME" ]] && (find "$XDG_DATA_HOME" -maxdepth 5 -type d -name 'bin' | grep -q '/bin') && export PATH=$PATH:$(find "$XDG_DATA_HOME" -maxdepth 5 -type d -name 'bin' | sort --version-sort --reverse | xargs | sed "s/ /:/g")
+[[ -d "$XDG_STATE_HOME" ]] && (find "$XDG_STATE_HOME" -maxdepth 5 -type d -name 'bin' | grep -q '/bin') && export PATH=$PATH:$(find "$XDG_STATE_HOME" -maxdepth 5 -type d -name 'bin' | sort --version-sort --reverse | xargs | sed "s/ /:/g")
+
+# Discover scala and coursier
+# https://github.com/coursier/coursier
+# https://github.com/coursier/coursier/releases/latest
+# https://github.com/coursier/coursier/releases/latest/download/cs-x86_64-pc-linux-compat.gz
+# https://www.scala-lang.org/download/
+export PATH="$XDG_DATA_HOME/coursier/bin:$PATH"
+
 #export PATH="$PATH:$HOME/.rvm/bin" # Add RVM to PATH for scripting
 
 #[[ -s "$HOME/.rvm/scripts/rvm" ]] && source "$HOME/.rvm/scripts/rvm" # Load RVM into a shell session *as a function*
