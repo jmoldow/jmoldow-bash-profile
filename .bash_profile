@@ -708,6 +708,9 @@ fi
 if ! ssh-add -l &>/dev/null; then
   find ~/.ssh \( -name 'id_*' -or -name '*rsa*' -or -name '*dsa*' -or -name '*ed25519*' \) -and \( -not -name '*.*' \) -and \( -not -name '*pub*' \) | xargs ssh-add &>/dev/null
 fi
+[[ -d ~/.1password/agent.sock ]] && export SSH_AUTH_SOCK=~/.1password/agent.sock
+ssh-add
+ssh-add -l &>/dev/null
 
 if command -v pyenv &>/dev/null; then
   export PYENV_ROOT="$XDG_STATE_HOME/pyvenv/pyenv"
