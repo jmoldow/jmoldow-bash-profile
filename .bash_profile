@@ -689,7 +689,17 @@ export JAVA_OPTS="-XX:+UseG1GC -Xmx6g -Xss8m"  # -XX:MaxMetaspaceSize=768m"
 # https://github.com/coursier/coursier/releases/latest
 # https://github.com/coursier/coursier/releases/latest/download/cs-x86_64-pc-linux-compat.gz
 # https://www.scala-lang.org/download/
-export PATH="$XDG_DATA_HOME/coursier/bin:$PATH"
+[[ -d "$XDG_DATA_HOME/coursier/bin" ]] && export PATH="$XDG_DATA_HOME/coursier/bin:$PATH"
+
+if command -v coursier &>/dev/null; then
+  alias scala213="coursier launch scala:2.13.18"
+  alias scalac213="coursier launch scalac:2.13.18"
+  function _cs_coursier {
+    eval "$(coursier complete bash-v1 $((COMP_CWORD+1)) "${COMP_WORDS[@]}")"
+  }
+  complete -o bashdefault -o default -o nospace -o default -F _cs_coursier coursier
+  complete -o bashdefault -o default -o nospace -o default -F _cs_coursier cs
+fi
 
 #export PATH="$PATH:$HOME/.rvm/bin" # Add RVM to PATH for scripting
 
