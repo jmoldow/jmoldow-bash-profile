@@ -674,7 +674,7 @@ alias java11='export JAVA_HOME=$JAVA_11_HOME'
 alias java17='export JAVA_HOME=$JAVA_17_HOME'
 #java8
 # export JAVA_OPTS="-XX:+UseG1GC -Xmx4g -Xss4m"  # -XX:MaxMetaspaceSize=768m"
-export JAVA_OPTS="-XX:+UseG1GC -Xmx6g -Xss8m"  # -XX:MaxMetaspaceSize=768m"
+export JAVA_OPTS="-XX:+UseG1GC -Xmx6g -Xss8m -XX:+UseStringDeduplication"  # -XX:MaxMetaspaceSize=768m"
 
 # pyenv/pyenv* is a personal strategy of creating versioned virtualenvs for each pyenv version, so that pip installing
 # stuff doesn't impact the "global" pyenv version.
@@ -710,6 +710,10 @@ if command -v coursier &>/dev/null; then
   }
   complete -o bashdefault -o default -o nospace -o default -F _cs_coursier coursier
   complete -o bashdefault -o default -o nospace -o default -F _cs_coursier cs
+fi
+
+if command -v scala &>/dev/null; then
+  eval "$(env -i -u JAVA_OPTS -u JDK_JAVA_OPTIONS -S scala install-completions --rc-file /dev/null --shell bash --env --quiet 2>/dev/null | sed -E -e 's/[$][(]scala/$(env -i -u JAVA_OPTS -u JDK_JAVA_OPTIONS -S scala/g')"
 fi
 
 #export PATH="$PATH:$HOME/.rvm/bin" # Add RVM to PATH for scripting
